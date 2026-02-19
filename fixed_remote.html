@@ -1,0 +1,3351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Videolytical VMS</title>
+
+    <link rel="stylesheet" href="/static/styles.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+
+    <style>
+      /* ====== THEME CSS ====== */
+
+      :root {
+        --color-background-app: #0a0a0a;
+        --color-background-surface: #171717;
+        --color-border-primary: #333;
+        --color-border-active: #444;
+        --color-text-light: #ffffff;
+        --color-text-dim: #888888;
+        --color-accent-red: #ff4444;
+        --color-accent-green: #00ff00;
+        --color-accent-yellow: #fdd835;
+        --color-accent-orange: #ffa500;
+        --color-accent-blue: #2196f3;
+        --color-accent-purple: #9c27b0;
+        --font-stack: "Roboto Mono", "Consolas", monospace;
+        --transition-fast: 0.15s ease-in-out;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: var(--font-stack);
+      }
+
+      body {
+        background-color: #000;
+        color: var(--color-text-light);
+        height: 100vh;
+        width: 100vw;
+        overflow: hidden;
+      }
+
+      .dashboard-container {
+        display: grid;
+        grid-template-rows: 100px 1fr;
+        width: 100%;
+        height: 100%;
+        background-color: var(--color-background-app);
+      }
+
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.3;
+        }
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateX(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      .top-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 15px;
+        background-color: #111;
+        border-bottom: 2px solid #222;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
+        font-size: 1.4em;
+        z-index: 100;
+      }
+
+      .header-left .logo-text {
+        color: var(--color-accent-yellow);
+        background-color: rgba(255, 255, 0, 0.08);
+        border: 1px solid var(--color-accent-yellow);
+        padding: 2px 6px;
+        border-radius: 2px;
+      }
+
+      .status-indicators {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .status-item {
+        padding: 3px 8px;
+        border-radius: 2px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      .status-item.connected {
+        color: var(--color-accent-green);
+        border: 1px solid var(--color-accent-green);
+        box-shadow: 0 0 5px rgba(0, 255, 0, 0.5);
+      }
+
+      .status-item.security {
+        background: transparent;
+        color: var(--color-text-light);
+      }
+
+      .status-item.lpr {
+        color: var(--color-accent-red);
+        border: 1px solid var(--color-accent-red);
+      }
+
+      .monitoring-toggle {
+        padding: 8px 20px;
+        border: none;
+        border-radius: 0;
+        background-color: var(--color-accent-red);
+        color: white;
+        font-size: 0.9em;
+        font-weight: 700;
+        box-shadow: 0 0 10px rgba(255, 68, 68, 0.5);
+        cursor: pointer;
+        transition: background-color var(--transition-fast);
+      }
+
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .layout-selector {
+        padding: 7px 9px;
+        border: 1px solid var(--color-border-primary);
+        background-color: #2a2a2a;
+        color: white;
+        border-radius: 0;
+        font-weight: 3000;
+        cursor: pointer;
+      }
+
+      .date-time {
+        color: var(--color-text-dim);
+        font-weight: 1500;
+      }
+
+      .main-content {
+        display: grid;
+        grid-template-columns: 400px 1fr 380px;
+        overflow: hidden;
+      }
+
+      .left-sidebar {
+        background-color: var(--color-background-surface);
+        border-right: 1px solid var(--color-border-primary);
+        padding: 10px;
+        overflow-y: auto;
+      }
+
+      .right-sidebar {
+        background-color: var(--color-background-surface);
+        border-right: 1px solid var(--color-border-primary);
+        padding: 10px;
+        overflow-y: auto;
+      }
+
+      .left-sidebar::-webkit-scrollbar,
+      .right-sidebar::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+
+      .left-sidebar::-webkit-scrollbar-thumb,
+      .right-sidebar::-webkit-scrollbar-thumb {
+        background: #444;
+        border-radius: 3px;
+      }
+
+      .tabs {
+        display: flex;
+        margin-bottom: 10px;
+        border-bottom: 2px solid var(--color-border-primary);
+      }
+
+      .tab {
+        flex-grow: 1;
+        background: none;
+        border: none;
+        padding: 8px 0;
+        font-size: 1.4em;
+        font-weight: 800;
+        color: var(--color-text-dim);
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+      }
+
+      .tab.active {
+        color: var(--color-text-light);
+        border-bottom: 2px solid var(--color-accent-green);
+      }
+
+      .search-bar {
+        width: 100%;
+        padding: 8px;
+        background-color: #222;
+        border: 1px solid #444;
+        color: white;
+        border-radius: 0;
+        margin-bottom: 12px;
+        font-size: 0.9em;
+      }
+
+      .camera-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .camera-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px;
+        cursor: pointer;
+        border-radius: 0;
+        transition: background-color var(--transition-fast);
+      }
+
+      .camera-item:hover {
+        background-color: #2a2a2a;
+      }
+
+      .camera-item.selected {
+        background-color: #222;
+        border-left: 3px solid var(--color-accent-green);
+        padding-left: 7px;
+        box-shadow: inset 0 0 8px rgba(0, 255, 0, 0.2);
+      }
+
+      .camera-item.in-grid {
+        border-left: 3px solid var(--color-accent-yellow);
+        padding-left: 7px;
+      }
+
+      .camera-thumbnail {
+        width: 170px;
+        height: 140px;
+        flex-shrink: 0;
+        border: 1px solid #555;
+        background-color: #333;
+      }
+
+      .camera-name {
+        font-size: 1.8em;
+        color: var(--color-text-light);
+        font-weight: 600;
+      }
+
+      .camera-desc {
+        font-size: 1.6em;
+        color: var(--color-text-dim);
+      }
+
+      .video-grid-container {
+        padding: 8px;
+        background-color: var(--color-background-app);
+        overflow-y: auto;
+      }
+
+      .video-grid {
+        display: grid;
+        gap: 6px;
+        height: 100%;
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .video-cell {
+        position: relative;
+        background-color: #000;
+        border: 1px solid var(--color-border-primary);
+        transition:
+          border-color var(--transition-fast),
+          box-shadow var(--transition-fast);
+        border-radius: 0;
+        overflow: hidden;
+        cursor: pointer;
+      }
+
+      .video-cell:focus,
+      .video-cell:hover {
+        border-color: var(--color-accent-yellow);
+        box-shadow: 0 0 5px rgba(255, 255, 0, 0.4);
+      }
+
+      .video-feed {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .cell-overlay {
+        position: absolute;
+        padding: 3px 5px;
+        font-size: 0.6em;
+        color: white;
+        text-shadow: 1px 1px 3px rgba(0, 0, 0, 1);
+        font-weight: 700;
+        z-index: 10;
+      }
+
+      .top-overlay {
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .stream-time {
+        color: var(--color-accent-yellow);
+      }
+
+      .bottom-overlay {
+        bottom: 0;
+        left: 0;
+        padding: 2px 5px;
+        border-top-right-radius: 3px;
+        font-weight: bold;
+      }
+
+      .connected-status {
+        background-color: rgba(0, 255, 0, 0.15);
+        color: white;
+        text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+      }
+
+      .disconnected-status {
+        background-color: rgba(255, 165, 0, 0.3);
+        color: white;
+      }
+
+      .recording-indicator {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        display: flex;
+        align-items: center;
+        font-size: 0.7em;
+        color: white;
+        padding: 2px 5px;
+        background-color: rgba(255, 0, 0, 0.7);
+        border-radius: 3px;
+        z-index: 11;
+        font-weight: 700;
+      }
+
+      .rec-dot {
+        width: 8px;
+        height: 8px;
+        background-color: var(--color-accent-red);
+        border-radius: 50%;
+        margin-right: 4px;
+        animation: blink 1s step-end infinite;
+      }
+
+      .alert-indicator {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        padding: 10px 20px;
+        background-color: rgba(253, 216, 53, 0.85);
+        color: black;
+        font-weight: bold;
+        border-radius: 5px;
+        cursor: pointer;
+        box-shadow: 0 0 10px rgba(253, 216, 53, 0.5);
+        z-index: 12;
+        text-align: center;
+        font-size: 0.9em;
+      }
+
+      .alert-indicator i {
+        margin-right: 5px;
+        font-size: 1.1em;
+      }
+
+      /* ====== ENHANCED EVENTS SIDEBAR ====== */
+      .right-sidebar {
+        background: linear-gradient(180deg, #0d0d0d 0%, #1a1a1a 100%);
+        border-left: 2px solid #222;
+        padding: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .events-header {
+        background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%);
+        padding: 15px;
+        border-bottom: 2px solid var(--color-accent-yellow);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      }
+
+      .events-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: white;
+        font-size: 1.3em;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+
+      .events-title i {
+        color: var(--color-accent-yellow);
+        font-size: 1.2em;
+        animation: pulse 2s infinite;
+      }
+
+      .events-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px;
+      }
+
+      .events-container::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      .events-container::-webkit-scrollbar-track {
+        background: #1a1a1a;
+      }
+
+      .events-container::-webkit-scrollbar-thumb {
+        background: #444;
+        border-radius: 4px;
+      }
+
+      .events-container::-webkit-scrollbar-thumb:hover {
+        background: #555;
+      }
+
+      .events-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .event-entry {
+        background: linear-gradient(135deg, #1a1a1a 0%, #222 100%);
+        border-left: 4px solid transparent;
+        border-radius: 4px;
+        padding: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        animation: slideIn 0.3s ease-out;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      .event-entry:hover {
+        background: linear-gradient(135deg, #252525 0%, #2a2a2a 100%);
+        transform: translateX(-5px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+      }
+
+      .event-entry.motion {
+        border-left-color: var(--color-accent-green);
+      }
+
+      .event-entry.motion:hover {
+        box-shadow: 0 4px 12px rgba(0, 255, 0, 0.2);
+      }
+
+      .event-entry.alert {
+        border-left-color: var(--color-accent-red);
+      }
+
+      .event-entry.alert:hover {
+        box-shadow: 0 4px 12px rgba(255, 68, 68, 0.2);
+      }
+
+      .event-entry.person {
+        border-left-color: var(--color-accent-orange);
+      }
+
+      .event-entry.person:hover {
+        box-shadow: 0 4px 12px rgba(255, 165, 0, 0.2);
+      }
+
+      .event-entry.vehicle {
+        border-left-color: var(--color-accent-blue);
+      }
+
+      .event-entry.vehicle:hover {
+        box-shadow: 0 4px 12px rgba(33, 150, 243, 0.2);
+      }
+
+      .event-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+
+      .event-type-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 3px;
+        font-weight: 700;
+        font-size: 0.8em;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .event-type-badge.motion {
+        background-color: rgba(0, 255, 0, 0.15);
+        color: var(--color-accent-green);
+        border: 1px solid rgba(0, 255, 0, 0.3);
+      }
+
+      .event-type-badge.alert {
+        background-color: rgba(255, 68, 68, 0.15);
+        color: var(--color-accent-red);
+        border: 1px solid rgba(255, 68, 68, 0.3);
+      }
+
+      .event-type-badge.person {
+        background-color: rgba(255, 165, 0, 0.15);
+        color: var(--color-accent-orange);
+        border: 1px solid rgba(255, 165, 0, 0.3);
+      }
+
+      .event-type-badge.vehicle {
+        background-color: rgba(33, 150, 243, 0.15);
+        color: var(--color-accent-blue);
+        border: 1px solid rgba(33, 150, 243, 0.3);
+      }
+
+      .event-type-badge i {
+        font-size: 1.1em;
+      }
+
+      .event-device {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-size: 0.95em;
+      }
+
+      .device-icon {
+        width: 24px;
+        height: 24px;
+        background: linear-gradient(
+          135deg,
+          var(--color-accent-yellow) 0%,
+          #ffa000 100%
+        );
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: black;
+        font-size: 0.7em;
+      }
+
+      .device-name {
+        color: white;
+        font-weight: 600;
+      }
+
+      .event-path {
+        background-color: rgba(0, 0, 0, 0.3);
+        padding: 6px 8px;
+        border-radius: 3px;
+        font-size: 0.75em;
+        font-family: "Courier New", monospace;
+        color: #aaa;
+        margin-bottom: 8px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        border: 1px solid #333;
+      }
+
+      .event-path i {
+        color: var(--color-accent-yellow);
+        margin-right: 5px;
+      }
+
+      .event-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #333;
+      }
+
+      .event-time {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.75em;
+        color: var(--color-text-dim);
+      }
+
+      .time-badge {
+        background-color: #2a2a2a;
+        padding: 3px 8px;
+        border-radius: 3px;
+        border: 1px solid #444;
+        color: var(--color-accent-yellow);
+        font-weight: 600;
+      }
+
+      .event-action {
+        font-size: 0.7em;
+        color: var(--color-accent-yellow);
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+
+      .event-entry:hover .event-action {
+        opacity: 1;
+      }
+
+      .no-events {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--color-text-dim);
+      }
+
+      .no-events-icon {
+        font-size: 4em;
+        margin-bottom: 15px;
+        opacity: 0.3;
+        color: var(--color-accent-yellow);
+      }
+
+      .no-events-text {
+        font-size: 1.1em;
+        margin-bottom: 5px;
+      }
+
+      .no-events-subtext {
+        font-size: 0.85em;
+        opacity: 0.7;
+      }
+
+      .loading-events {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+        color: var(--color-text-dim);
+      }
+
+      .loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid rgba(253, 216, 53, 0.2);
+        border-top-color: var(--color-accent-yellow);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 15px;
+      }
+
+      .camera-counter {
+        background-color: #2a2a2a;
+        padding: 3px 8px;
+        border-radius: 2px;
+        font-size: 0.9em;
+        border: 1px solid #444;
+        transition: all 0.3s ease;
+      }
+
+      .camera-counter .online {
+        color: var(--color-accent-green);
+        font-weight: 700;
+      }
+
+      .camera-counter .offline {
+        color: var(--color-accent-red);
+        font-weight: 700;
+      }
+
+      .camera-counter .separator {
+        color: var(--color-text-dim);
+        margin: 0 5px;
+      }
+
+      .camera-counter .progress {
+        color: var(--color-accent-yellow);
+        font-weight: 700;
+        animation: pulse 1s infinite;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: scale(0.95);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .camera-counter.updating {
+        animation: fadeIn 0.3s ease;
+      }
+
+      .loading-bar {
+        position: fixed;
+        top: 100px;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background-color: #222;
+        z-index: 1000;
+        display: none;
+      }
+
+      .loading-bar.active {
+        display: block;
+      }
+
+      .loading-bar-fill {
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          var(--color-accent-green),
+          var(--color-accent-yellow)
+        );
+        transition: width 0.3s ease;
+        box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+      }
+
+      /* ====== PTZ MODAL OVERLAY (FIXED POSITIONING) ====== */
+      .ptz-modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(4px);
+        z-index: 9999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .ptz-modal-overlay.active {
+        display: flex;
+      }
+
+      /* ====== PTZ FULLSCREEN LAYOUT (SIDE BY SIDE) ====== */
+      .ptz-fullscreen-layout {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: #000;
+        z-index: 10000;
+        display: none;
+        grid-template-columns: 420px 1fr;
+        gap: 0;
+      }
+
+      .ptz-fullscreen-layout.active {
+        display: grid;
+      }
+
+      .ptz-remote-panel {
+        background: linear-gradient(165deg, #0f0f0f 0%, #1c1c1c 100%);
+        border-right: 2px solid rgba(253, 216, 53, 0.3);
+        padding: 12px 14px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        box-shadow: 4px 0 20px rgba(0, 0, 0, 0.8);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(253, 216, 53, 0.2) transparent;
+      }
+
+      .ptz-remote-panel::-webkit-scrollbar {
+        width: 3px;
+      }
+      .ptz-remote-panel::-webkit-scrollbar-thumb {
+        background: rgba(253, 216, 53, 0.25);
+        border-radius: 3px;
+      }
+
+      .ptz-video-panel {
+        position: relative;
+        background: #000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .ptz-video-feed {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+
+      .ptz-video-controls {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        display: flex;
+        gap: 10px;
+        z-index: 10001;
+      }
+
+      .ptz-video-label {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-size: 1.1em;
+        font-weight: 600;
+        border: 1px solid rgba(253, 216, 53, 0.5);
+        z-index: 10001;
+      }
+
+      .ptz-exit-btn {
+        background: rgba(255, 68, 68, 0.9);
+        color: white;
+        border: 1px solid #ff6666;
+        padding: 10px 18px;
+        font-weight: bold;
+        cursor: pointer;
+        border-radius: 6px;
+        font-size: 1em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s;
+      }
+
+      .ptz-exit-btn:hover {
+        background: #ff4444;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 68, 68, 0.4);
+      }
+
+      /* PTZ Remote Control Styles */
+      .ptz-header {
+        text-align: center;
+        margin-bottom: 0;
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .ptz-header h3 {
+        color: #fdd835;
+        font-size: 1em;
+        margin-bottom: 4px;
+        letter-spacing: 2px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .ptz-camera-name {
+        color: #fff;
+        font-size: 0.82em;
+        font-weight: 500;
+      }
+
+      .ptz-header h3 {
+        color: #fdd835;
+        font-size: 1.2em;
+        margin-bottom: 6px;
+        letter-spacing: 2px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .ptz-header h3 i {
+        font-size: 1em;
+        opacity: 0.9;
+      }
+
+      .ptz-camera-name {
+        color: #fff;
+        font-size: 0.9em;
+        font-weight: 500;
+        margin-bottom: 3px;
+      }
+
+      .ptz-subline {
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 0.7em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+
+      .ptz-subline i {
+        color: #fdd835;
+      }
+
+      /* Professional Circular D-pad - FIXED ALIGNMENT */
+      .ptz-pad-wrap {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 4px 0;  
+      }
+
+      .ptz-pad {
+        position: relative;
+        width: 200px;
+        height: 200px;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .ptz-circle-btn {
+        position: absolute;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: linear-gradient(145deg, #242424, #1a1a1a);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: white;
+        font-size: 1.1em;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow:
+          0 4px 12px rgba(0, 0, 0, 0.4),
+          inset 0 1px 1px rgba(255, 255, 255, 0.1);
+      }
+
+      /* Position buttons on perfect circle */
+      .ptz-circle-btn[data-dir="up"] {
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .ptz-circle-btn[data-dir="down"] {
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .ptz-circle-btn[data-dir="left"] {
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .ptz-circle-btn[data-dir="right"] {
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .ptz-circle-btn[data-dir="up_left"] {
+        top: 30px;
+        left: 30px;
+      }
+
+      .ptz-circle-btn[data-dir="up_right"] {
+        top: 30px;
+        right: 30px;
+      }
+
+      .ptz-circle-btn[data-dir="down_left"] {
+        bottom: 30px;
+        left: 30px;
+      }
+
+      .ptz-circle-btn[data-dir="down_right"] {
+        bottom: 30px;
+        right: 30px;
+      }
+
+      .ptz-circle-btn[data-dir="stop"] {
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 44px;
+        height: 44px;
+      }
+
+      .ptz-circle-btn::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 0;
+        height: 0;
+        border-radius: 50%;
+        background: rgba(253, 216, 53, 0.2);
+        transform: translate(-50%, -50%);
+        transition:
+          width 0.3s,
+          height 0.3s;
+      }
+
+      .ptz-circle-btn:hover::before {
+        width: 100%;
+        height: 100%;
+      }
+
+      .ptz-circle-btn i {
+        position: relative;
+        z-index: 1;
+        filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+      }
+
+      .ptz-circle-btn:hover {
+        background: linear-gradient(145deg, #2a2a2a, #202020);
+        border-color: rgba(253, 216, 53, 0.5);
+        box-shadow: 0 0 20px rgba(253, 216, 53, 0.3);
+      }
+
+      .ptz-circle-btn[data-dir="up"]:hover,
+      .ptz-circle-btn[data-dir="down"]:hover {
+        /* No additional transform needed - handled by initial transform */
+      }
+
+      .ptz-circle-btn[data-dir="left"]:hover,
+      .ptz-circle-btn[data-dir="right"]:hover {
+        /* No additional transform needed - handled by initial transform */
+      }
+
+      .ptz-circle-btn[data-dir="stop"]:hover {
+        /* No additional transform needed - handled by initial transform */
+      }
+
+      .ptz-circle-btn[data-dir="up_left"]:hover,
+      .ptz-circle-btn[data-dir="up_right"]:hover,
+      .ptz-circle-btn[data-dir="down_left"]:hover,
+      .ptz-circle-btn[data-dir="down_right"]:hover {
+        /* No scale transform for diagonals - just glow effect */
+      }
+
+      .ptz-circle-btn:active {
+        transform: scale(0.95);
+        background: linear-gradient(145deg, #1a1a1a, #121212);
+      }
+
+      .ptz-circle-btn.stop {
+        background: linear-gradient(145deg, #2a2a2a, #202020);
+        border-color: rgba(255, 68, 68, 0.3);
+        color: #ff4444;
+      }
+
+      .ptz-circle-btn.stop:hover {
+        border-color: rgba(255, 68, 68, 0.8);
+        box-shadow: 0 0 20px rgba(255, 68, 68, 0.3);
+      }
+
+      .ptz-circle-btn.stop::before {
+        background: rgba(255, 68, 68, 0.2);
+      }
+
+      .ptz-circle-btn.diag i {
+        color: #fdd835;
+      }
+
+      /* Speed Control */
+      .speed-section {
+        margin-bottom: 0;
+        padding: 9px 12px;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .speed-label {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        color: white;
+        font-size: 0.85em;
+      }
+
+      .speed-label span:first-child {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: rgba(255, 255, 255, 0.9);
+      }
+
+      .speed-label i {
+        color: #fdd835;
+      }
+
+      .speed-value {
+        color: #fdd835;
+        font-weight: 600;
+        font-size: 0.95em;
+        background: rgba(253, 216, 53, 0.1);
+        padding: 2px 10px;
+        border-radius: 18px;
+        border: 1px solid rgba(253, 216, 53, 0.2);
+      }
+
+      .speed-slider {
+        width: 100%;
+        height: 5px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 3px;
+        outline: none;
+        -webkit-appearance: none;
+      }
+
+      .speed-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 18px;
+        height: 18px;
+        background: #fdd835;
+        border-radius: 50%;
+        cursor: pointer;
+        border: 2px solid rgba(255, 255, 255, 0.9);
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        transition: 0.1s;
+      }
+
+      .speed-slider::-webkit-slider-thumb:hover {
+        transform: scale(1.15);
+        background: #ffe55c;
+      }
+
+      /* Zoom Controls */
+      .zoom-controls {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 0;
+      }
+
+      .zoom-btn {
+        flex: 1;
+        padding: 8px;
+        background: linear-gradient(145deg, #242424, #1a1a1a);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: white;
+        font-size: 0.78em;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: all 0.2s;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+
+      .zoom-btn {
+        flex: 1;
+        padding: 10px;
+        background: linear-gradient(145deg, #242424, #1a1a1a);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: white;
+        font-size: 0.8em;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: all 0.2s;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+
+      .zoom-btn:hover {
+        background: linear-gradient(145deg, #2a2a2a, #202020);
+        border-color: rgba(253, 216, 53, 0.5);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      }
+
+      .zoom-btn.zoom-in {
+        color: #4caf50;
+      }
+
+      .zoom-btn.zoom-out {
+        color: #ff9800;
+      }
+
+      /* Advanced Controls */
+      .advanced-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 0;
+      }
+
+      .control-group {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 8px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .control-group {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 10px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .control-label {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 0.7em;
+        text-align: center;
+        font-weight: 600;
+        margin-bottom: 8px;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+
+      .control-label i {
+        color: #fdd835;
+      }
+
+      .control-btn-group {
+        display: flex;
+        gap: 6px;
+      }
+
+      .control-btn {
+        flex: 1;
+        padding: 8px;
+        background: linear-gradient(145deg, #242424, #1a1a1a);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: white;
+        font-size: 0.7em;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 7px;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+
+      .control-btn:hover {
+        background: linear-gradient(145deg, #2a2a2a, #202020);
+        border-color: rgba(33, 150, 243, 0.5);
+        transform: translateY(-1px);
+      }
+
+      .control-btn.plus {
+        color: #4caf50;
+      }
+
+      .control-btn.minus {
+        color: #ff9800;
+      }
+
+      /* Preset Controls */
+      .preset-section {
+        margin-bottom: 0;
+        padding: 12px 14px;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .preset-label {
+        color: white;
+        font-size: 0.85em;
+        margin-bottom: 8px;
+        text-align: center;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+
+      .preset-label i {
+        color: #fdd835;
+      }
+
+      .preset-input {
+        width: 100%;
+        padding: 8px 30px 8px 10px;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        color: white;
+        text-align: left;
+        font-size: 0.85em;
+        font-weight: 500;
+        transition: border-color 0.2s;
+        cursor: text;
+      }
+
+      .preset-input:focus {
+        border-color: #fdd835;
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(253, 216, 53, 0.15);
+      }
+
+      .preset-input:focus {
+        border-color: #fdd835;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(253, 216, 53, 0.1);
+      }
+
+      .preset-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        gap: 6px;
+      }
+
+      .preset-btn {
+        padding: 8px;
+        background: linear-gradient(145deg, #242424, #1a1a1a);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: white;
+        font-size: 0.75em;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+
+      .preset-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      }
+
+      .preset-btn.set {
+        color: #fdd835;
+      }
+      .preset-btn.set:hover {
+        border-color: #fdd835;
+        background: rgba(253, 216, 53, 0.1);
+      }
+
+      .preset-btn.goto {
+        color: #4caf50;
+      }
+      .preset-btn.goto:hover {
+        border-color: #4caf50;
+        background: rgba(76, 175, 80, 0.1);
+      }
+
+      .preset-btn.clear {
+        color: #ff4444;
+      }
+      .preset-btn.clear:hover {
+        border-color: #ff4444;
+        background: rgba(255, 68, 68, 0.1);
+      }
+
+      .preset-btn.delete-one {
+        color: #ff7043;
+      }
+      .preset-btn.delete-one:hover {
+        border-color: #ff7043;
+        background: rgba(255, 112, 67, 0.1);
+      }
+
+      .preset-btn.delete-all {
+        color: #ff1744;
+      }
+      .preset-btn.delete-all:hover {
+        border-color: #ff1744;
+        background: rgba(255, 23, 68, 0.1);
+      }
+
+      /* ── Preset dropdown ── */
+      .preset-input-wrap {
+        position: relative;
+        margin-bottom: 10px;
+      }
+
+      .preset-input-wrap::after {
+        content: "\f107";
+        font-family: "Font Awesome 6 Free";
+        font-weight: 900;
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: rgba(253, 216, 53, 0.6);
+        font-size: 0.8em;
+        pointer-events: none;
+        transition: color 0.2s;
+      }
+
+      .preset-input-wrap:focus-within::after {
+        color: #fdd835;
+      }
+
+      .preset-dropdown {
+        display: none;
+        position: fixed;
+        background: #141414;
+        border: 1px solid rgba(253, 216, 53, 0.4);
+        border-radius: 8px;
+        max-height: 180px;
+        overflow-y: auto;
+        z-index: 99999;
+        box-shadow:
+          0 12px 40px rgba(0, 0, 0, 0.85),
+          0 0 0 1px rgba(253, 216, 53, 0.1);
+        scrollbar-width: thin;
+        scrollbar-color: rgba(253, 216, 53, 0.3) transparent;
+      }
+
+      .preset-dropdown::-webkit-scrollbar {
+        width: 4px;
+      }
+
+      .preset-dropdown::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      .preset-dropdown::-webkit-scrollbar-thumb {
+        background: rgba(253, 216, 53, 0.35);
+        border-radius: 4px;
+      }
+
+      .preset-dropdown::-webkit-scrollbar-thumb:hover {
+        background: rgba(253, 216, 53, 0.6);
+      }
+
+      .preset-dropdown.open {
+        display: block;
+        animation: ddFadeIn 0.15s ease-out;
+      }
+
+      @keyframes ddFadeIn {
+        from { opacity: 0; transform: translateY(-6px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+
+      .preset-dd-item {
+        padding: 9px 12px;
+        color: #e0e0e0;
+        font-size: 0.85em;
+        cursor: pointer;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        transition: background 0.15s;
+        font-family: var(--font-stack);
+      }
+
+      .preset-dd-item:last-child {
+        border-bottom: none;
+      }
+
+      .preset-dd-item:hover {
+        background: rgba(253, 216, 53, 0.12);
+        color: #fdd835;
+      }
+
+      .preset-dd-empty {
+        padding: 10px 12px;
+        color: rgba(255, 255, 255, 0.35);
+        font-size: 0.82em;
+        text-align: center;
+        font-style: italic;
+      }
+      .preset-dd-item {
+        padding: 8px 12px;
+        color: #d0d0d0;
+        font-size: 0.82em;
+        cursor: pointer;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        transition: background 0.12s, color 0.12s;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--font-stack);
+      }
+
+      .preset-dd-item:last-child {
+        border-bottom: none;
+      }
+
+      .preset-dd-item:hover {
+        background: rgba(253, 216, 53, 0.1);
+        color: #fdd835;
+      }
+
+      .preset-dd-item:hover .dd-index {
+        color: #fdd835;
+      }
+
+      .dd-index {
+        font-size: 0.75em;
+        color: rgba(253, 216, 53, 0.4);
+        font-weight: 700;
+        min-width: 20px;
+        letter-spacing: 0.5px;
+      }
+
+      .dd-name {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .preset-dd-empty {
+        padding: 12px;
+        color: rgba(255, 255, 255, 0.3);
+        font-size: 0.82em;
+        text-align: center;
+        font-style: italic;
+      }
+
+      /* Loading Overlay */
+      .ptz-loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.9);
+        backdrop-filter: blur(8px);
+        z-index: 10500;
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .ptz-loading-overlay.active {
+        display: flex;
+      }
+
+      .ptz-loading-box {
+        background: linear-gradient(165deg, #0f0f0f 0%, #1c1c1c 100%);
+        border: 1px solid rgba(253, 216, 53, 0.3);
+        border-radius: 16px;
+        padding: 30px 40px;
+        text-align: center;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.8);
+      }
+
+      .ptz-loading-spinner {
+        width: 50px;
+        height: 50px;
+        border: 4px solid rgba(253, 216, 53, 0.2);
+        border-top-color: #fdd835;
+        border-radius: 50%;
+        margin: 0 auto 20px;
+        animation: spin 0.8s linear infinite;
+      }
+
+      .ptz-loading-text {
+        color: white;
+        font-size: 1.1em;
+        font-weight: 500;
+        margin-bottom: 8px;
+      }
+
+      .ptz-loading-subtext {
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 0.9em;
+      }
+
+      /* Error Modal */
+      .ptz-error-modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: linear-gradient(165deg, #1a0a0a 0%, #2a1515 100%);
+        border: 2px solid rgba(255, 68, 68, 0.5);
+        border-radius: 16px;
+        padding: 30px;
+        max-width: 500px;
+        width: 90%;
+        z-index: 11000;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.9);
+        display: none;
+      }
+
+      .ptz-error-modal.active {
+        display: block;
+      }
+
+      .ptz-error-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+        color: #ff4444;
+        font-size: 1.3em;
+        font-weight: 600;
+      }
+
+      .ptz-error-header i {
+        font-size: 1.5em;
+      }
+
+      .ptz-error-content {
+        color: white;
+        font-size: 0.95em;
+        line-height: 1.6;
+        margin-bottom: 20px;
+      }
+
+      .ptz-error-details {
+        background: rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 12px;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 0.85em;
+        font-family: "Courier New", monospace;
+        margin-bottom: 20px;
+        max-height: 150px;
+        overflow-y: auto;
+      }
+
+      .ptz-error-actions {
+        display: flex;
+        gap: 12px;
+      }
+
+      .ptz-error-btn {
+        flex: 1;
+        padding: 12px;
+        background: linear-gradient(145deg, #ff4444, #cc0000);
+        border: none;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 8px;
+        font-size: 0.95em;
+        transition: all 0.2s;
+      }
+
+      .ptz-error-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(255, 68, 68, 0.4);
+      }
+
+      .ptz-success-modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: linear-gradient(165deg, #0a1a0a 0%, #153015 100%);
+        border: 2px solid rgba(76, 175, 80, 0.5);
+        border-radius: 16px;
+        padding: 30px;
+        max-width: 500px;
+        width: 90%;
+        z-index: 11000;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.9);
+        display: none;
+      }
+
+      .ptz-success-modal.active {
+        display: block;
+        animation: successPulse 0.3s ease-out;
+      }
+
+      @keyframes successPulse {
+        0% {
+          transform: translate(-50%, -50%) scale(0.9);
+          opacity: 0;
+        }
+        100% {
+          transform: translate(-50%, -50%) scale(1);
+          opacity: 1;
+        }
+      }
+
+      .ptz-success-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+        color: #4caf50;
+        font-size: 1.3em;
+        font-weight: 600;
+      }
+
+      .ptz-success-content {
+        color: white;
+        font-size: 0.95em;
+        line-height: 1.6;
+        margin-bottom: 20px;
+      }
+
+      .ptz-success-btn {
+        flex: 1;
+        padding: 12px;
+        background: linear-gradient(145deg, #4caf50, #2e7d32);
+        border: none;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 8px;
+        font-size: 0.95em;
+        transition: all 0.2s;
+      }
+
+      .ptz-success-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(76, 175, 80, 0.4);
+      }
+      #ptz-control-btn.ptz-hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Loading Bar -->
+    <div class="loading-bar" id="loading-bar">
+      <div
+        class="loading-bar-fill"
+        id="loading-bar-fill"
+        style="width: 0%"
+      ></div>
+    </div>
+
+    <!-- PTZ Loading Overlay -->
+    <div class="ptz-loading-overlay" id="ptz-loading-overlay">
+      <div class="ptz-loading-box">
+        <div class="ptz-loading-spinner"></div>
+        <div class="ptz-loading-text" id="ptz-loading-text">
+          Checking PTZ Support...
+        </div>
+        <div class="ptz-loading-subtext" id="ptz-loading-subtext">
+          Please wait...
+        </div>
+      </div>
+    </div>
+
+    <!-- PTZ Error Modal -->
+    <div class="ptz-error-modal" id="ptz-error-modal">
+      <div class="ptz-error-header">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span>PTZ Error</span>
+      </div>
+      <div class="ptz-error-content" id="ptz-error-content"></div>
+      <div class="ptz-error-details" id="ptz-error-details"></div>
+      <div class="ptz-error-actions">
+        <button class="ptz-error-btn" onclick="closePTZError()">
+          <i class="fas fa-times"></i> Close
+        </button>
+      </div>
+    </div>
+
+    <!-- PTZ Fullscreen Layout (Side by Side) -->
+    <div class="ptz-fullscreen-layout" id="ptz-fullscreen-layout">
+      <div class="ptz-remote-panel" id="ptz-remote-panel"></div>
+      <div class="ptz-video-panel">
+        <div class="ptz-video-label" id="ptz-video-label"></div>
+        <img class="ptz-video-feed" id="ptz-video-feed" />
+        <div class="ptz-video-controls">
+          <button class="ptz-exit-btn" onclick="closePTZControl()">
+            <i class="fas fa-times"></i> Exit PTZ
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dashboard-container">
+      <!-- ================= HEADER ================= -->
+      <header class="top-header">
+        <div class="header-left">
+          <span class="logo-text">localhost:3017/monitoring</span>
+          <span class="camera-counter" id="camera-counter">
+            <span class="progress">⌛ Initializing...</span>
+          </span>
+        </div>
+
+        <div class="header-center">
+          <div class="status-indicators">
+            <span class="status-item connected"
+              ><i class="fas fa-check-circle"></i> CONNECTED</span
+            >
+            <button class="monitoring-toggle">
+              <i class="fas fa-video"></i> Stop Monitoring
+            </button>
+            <span class="status-item security">SECURITY</span>
+            <span class="status-item lpr">LPR: OFF</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <select id="grid-select" class="layout-selector">
+            <option value="2">2x2</option>
+            <option value="3">3x3</option>
+            <option value="4">4x4</option>
+            <option value="5">5x5</option>
+            <option value="6">6x6</option>
+            <option value="7">7x7</option>
+            <option value="8" selected>8x8</option>
+            <option value="9">9x9</option>
+            <option value="10">10x10</option>
+          </select>
+          <span class="date-time" id="clock"></span>
+        </div>
+      </header>
+
+      <!-- ================= MAIN ================= -->
+      <main class="main-content">
+        <!-- ===== LEFT SIDEBAR ===== -->
+        <aside class="left-sidebar">
+          <div class="tabs">
+            <button class="tab active">Cameras</button>
+            <button class="tab">Applications</button>
+          </div>
+
+          <input
+            type="search"
+            placeholder="Search cameras..."
+            class="search-bar"
+          />
+          <div class="camera-list" id="camera-list"></div>
+        </aside>
+
+        <!-- ===== GRID ===== -->
+        <section class="video-grid-container">
+          <div class="video-grid" id="camera-grid"></div>
+
+          <!-- ===== FULLSCREEN OVERLAY ===== -->
+          <div
+            id="fullscreen-container"
+            style="display: none; height: 100%; width: 100%"
+          >
+            <div
+              class="video-cell"
+              id="fullscreen-cell"
+              style="width: 100%; height: 100%"
+            >
+              <img class="video-feed" id="fullscreen-video" />
+              <div
+                class="cell-overlay top-overlay"
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  width: 100%;
+                  padding: 5px 10px;
+                "
+              >
+                <span id="fullscreen-label"></span>
+                <div style="display: flex; gap: 8px">
+                  <button
+                    id="ptz-control-btn"
+                    style="
+                      background: #1a1a1a;
+                      color: white;
+                      border: 1px solid var(--color-accent-yellow);
+                      padding: 6px 12px;
+                      font-weight: bold;
+                      cursor: pointer;
+                      border-radius: 4px;
+                      display: flex;
+                      align-items: center;
+                      gap: 5px;
+                    "
+                  >
+                    <i class="fas fa-arrows-alt"></i> PTZ
+                  </button>
+                  <button
+                    onclick="exitFullscreen()"
+                    style="
+                      background: #ff4444;
+                      color: white;
+                      border: 1px solid #ff6666;
+                      padding: 6px 12px;
+                      font-weight: bold;
+                      cursor: pointer;
+                      border-radius: 4px;
+                    "
+                  >
+                    <i class="fas fa-times"></i> Exit
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== ENHANCED EVENTS SIDEBAR ===== -->
+        <aside class="right-sidebar">
+          <div class="events-header">
+            <div class="events-title">
+              <i class="fas fa-bell"></i>
+              <span>Live Events</span>
+            </div>
+          </div>
+
+          <div class="events-container">
+            <div class="events-list" id="events-list">
+              <div class="loading-events">
+                <div class="loading-spinner"></div>
+                <p>Loading events...</p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+    <div id="ptz-success-modal" class="ptz-success-modal">
+      <div class="ptz-success-header">
+        <i class="fas fa-check-circle"></i>
+        <span>Success</span>
+      </div>
+      <div id="ptz-success-content" class="ptz-success-content">
+        <!-- Dynamic content -->
+      </div>
+      <div class="ptz-success-actions">
+        <button class="ptz-success-btn" onclick="closePTZSuccess()">
+          <i class="fas fa-check"></i> OK
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= SCRIPT ================= -->
+    <script>
+            const camIds = {{ cam_ids | tojson }};
+            const camLabels = {{ cam_labels | tojson }};
+
+            const grid = document.getElementById("camera-grid");
+            const sidebar = document.getElementById("camera-list");
+            const searchBox = document.querySelector(".search-bar");
+            const counterEl = document.getElementById("camera-counter");
+            const loadingBar = document.getElementById("loading-bar");
+            const loadingBarFill = document.getElementById("loading-bar-fill");
+            const eventsList = document.getElementById("events-list");
+
+            let thumbnails = {};
+            let sockets = {};
+            let currentVisibleCams = [];
+            const totalCamerasInDB = camIds.length;
+            let runningCameras = 0;
+            let liveCameras = 0;
+            let progressWs = null;
+
+            /* ===== STATE MANAGEMENT VARIABLES ===== */
+            let isFullscreen = false;
+            let fullscreenCamId = null;
+            let lastGridSize = 4;
+            let isRenderingGrid = false;
+
+            /* ===== PTZ STATE ===== */
+            let currentPTZCamera = null;
+            let ptzMoving = false;
+            let ptzCheckInProgress = false;
+            let ptzSpeed = 0.5;
+            let ptzRepeatTimer = null;
+            let ptzLastDirection = null;
+            let ptzPresets = [];  
+
+            /* ===== EVENTS FUNCTIONALITY ===== */
+            async function loadEvents() {
+              try {
+                const response = await fetch("/events?limit=1000");
+                const events = await response.json();
+
+                if (events.error || !Array.isArray(events)) {
+                  renderNoEvents("Error loading events");
+                  return;
+                }
+
+                if (events.length === 0) {
+                  renderNoEvents("No events yet");
+                  return;
+                }
+
+                renderEvents(events);
+              } catch (error) {
+                console.error("Event fetch error:", error);
+                renderNoEvents("Failed to fetch events");
+              }
+            }
+
+            function renderEvents(events) {
+              const eventsList = document.getElementById("events-list");
+              eventsList.innerHTML = "";
+
+              events.forEach((event, index) => {
+                const eventDiv = document.createElement("div");
+                const type = (event.event || "Unknown").toLowerCase();
+                const color = getDynamicColor(type);
+
+                eventDiv.className = "event-entry";
+                eventDiv.style.borderLeft = `4px solid ${color}`;
+                eventDiv.style.animationDelay = `${index * 0.05}s`;
+
+                let imgHTML = "";
+                if (event.path && /\.(png|jpg|jpeg)$/i.test(event.path)) {
+                    imgHTML = `
+                        <div style="margin: 8px 0;">
+                            <img class="camera-thumbnail"
+                                src="${event.path}"
+                                alt="Event Snapshot"
+                                onerror="this.onerror=null; this.src='/images/no_image.png';" />
+                        </div>`;
+                } else {
+                    imgHTML = `
+                        <div style="margin: 8px 0;">
+                            <img class="camera-thumbnail"
+                                src="/images/no_image.png"
+                                alt="No Snapshot Available" />
+                        </div>`;
+                }
+
+                eventDiv.innerHTML = `
+                  <div class="event-header">
+                    <span class="event-type-badge" style="background-color: ${color}20; color: ${color}; border: 1px solid ${color}80;">
+                      <i class="fas fa-bell"></i> ${event.event || "Unknown"}
+                    </span>
+                  </div>
+
+                  <div class="event-device">
+                    <div class="device-icon"><i class="fas fa-video"></i></div>
+                    <span class="device-name">${event.nick_name || "Unknown Camera"}</span>
+                  </div>
+
+                  ${imgHTML}
+
+                  <div class="event-footer">
+                    <div class="event-time">
+                      <i class="fas fa-clock"></i>
+                      <span class="time-badge">${formatEventTime(event.start_time)}</span>
+                    </div>
+                  </div>
+                `;
+
+                eventsList.appendChild(eventDiv);
+              });
+            }
+
+            function getDynamicColor(type) {
+              if (type.includes("motion")) return "#00ff00";
+              if (type.includes("person")) return "#ffa500";
+              if (type.includes("vehicle")) return "#2196f3";
+              if (type.includes("alert") || type.includes("alarm")) return "#ff4444";
+              if (type.includes("fire")) return "#ff5722";
+              if (type.includes("object")) return "#9c27b0";
+              return "#fdd835";
+            }
+
+            function renderNoEvents(msg) {
+              const eventsList = document.getElementById("events-list");
+              eventsList.innerHTML = `
+                <div class="no-events">
+                  <div class="no-events-icon"><i class="fas fa-inbox"></i></div>
+                  <div class="no-events-text">${msg}</div>
+                  <div class="no-events-subtext">Check back later</div>
+                </div>
+              `;
+            }
+
+            function formatEventTime(isoTime) {
+              try {
+                const dt = new Date(isoTime);
+                return dt.toLocaleString();
+              } catch {
+                return "Invalid Time";
+              }
+            }
+
+            loadEvents();
+            setInterval(loadEvents, 30000);
+
+            /* ===== WEBSOCKET FOR REAL-TIME THUMBNAIL PROGRESS ===== */
+            function connectProgressWebSocket() {
+              const wsUrl = `ws://${location.host}/ws/thumbnail-progress`;
+              progressWs = new WebSocket(wsUrl);
+
+              progressWs.onopen = () => {
+                console.log("✅ Connected to thumbnail progress WebSocket");
+              };
+
+              progressWs.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+
+                if (message.type === "thumbnail_progress") {
+                  const progress = message.data;
+
+                  if (progress.in_progress) {
+                    loadingBar.classList.add("active");
+                    const percentage = (progress.current_attempt / progress.total) * 100;
+                    loadingBarFill.style.width = `${percentage}%`;
+                  } else {
+                    loadingBar.classList.remove("active");
+                  }
+
+                  updateCounterFromProgress(progress);
+                }
+              };
+
+              progressWs.onerror = (error) => {
+                console.error("WebSocket error:", error);
+              };
+
+              progressWs.onclose = () => {
+                console.log("⚠️  Progress WebSocket closed, reconnecting in 3s...");
+                setTimeout(connectProgressWebSocket, 3000);
+              };
+            }
+
+            function updateCounterFromProgress(progress) {
+              const actualRunning = progress.success_count;
+              const offlineCameras = progress.total - actualRunning;
+
+              runningCameras = actualRunning;
+              counterEl.classList.add('updating');
+
+              if (progress.in_progress) {
+                counterEl.innerHTML = `
+                  <span class="progress">
+                    ⚡ Scanning: ${progress.current_attempt}/${progress.total}
+                  </span>
+                  <span class="separator">|</span>
+                  <span class="online">✓ ${progress.success_count}</span>
+                  <span class="separator">|</span>
+                  <span class="offline">✗ ${progress.failed_count}</span>
+                `;
+              } else {
+                counterEl.innerHTML = `
+                  Grid: ${currentVisibleCams.length}
+                  <span class="separator">|</span>
+                  <span class="online">✓ ${actualRunning}</span>
+                  <span class="separator">|</span>
+                  <span class="offline">✗ ${offlineCameras}</span>
+                  <span class="separator">|</span>
+                  Total: ${progress.total}
+                `;
+              }
+
+              setTimeout(() => counterEl.classList.remove('updating'), 300);
+            }
+
+            function updateCounter() {
+              const actualRunning = Math.max(runningCameras, liveCameras);
+              const offlineCameras = totalCamerasInDB - actualRunning;
+
+              counterEl.classList.add('updating');
+              counterEl.innerHTML = `
+                Grid: ${currentVisibleCams.length}
+                <span class="separator">|</span>
+                <span class="online">✓ ${actualRunning}</span>
+                <span class="separator">|</span>
+                <span class="offline">✗ ${offlineCameras}</span>
+                <span class="separator">|</span>
+                Total: ${totalCamerasInDB}
+              `;
+
+              setTimeout(() => counterEl.classList.remove('updating'), 300);
+            }
+
+            async function fetchLiveCameraCount() {
+              try {
+                const response = await fetch("/live-camera-count");
+                if (response.ok) {
+                  const data = await response.json();
+                  liveCameras = data.live_cameras;
+
+                  if (liveCameras > runningCameras) {
+                    console.log(`🔄 Live cameras detected: ${liveCameras} (thumbnails: ${runningCameras})`);
+                    updateCounter();
+                  }
+                }
+              } catch (error) {
+                console.error("Failed to fetch live camera count:", error);
+              }
+            }
+
+            async function loadThumbnails() {
+              try {
+                renderSidebar();
+
+                const response = await fetch("/thumbnails");
+                const serverThumbnails = await response.json();
+
+                Object.assign(thumbnails, serverThumbnails);
+                runningCameras = Object.keys(thumbnails).length;
+
+                console.log(`============================================================`);
+                console.log(`✅ THUMBNAILS LOADED FROM SERVER`);
+                console.log(`   Available: ${runningCameras}/${totalCamerasInDB}`);
+                console.log(`============================================================`);
+
+                updateCounter();
+                renderSidebar();
+
+                captureMissingThumbnails();
+                setInterval(fetchLiveCameraCount, 5000);
+
+              } catch (error) {
+                console.error("Failed to load thumbnails:", error);
+                renderSidebar();
+              }
+            }
+
+            async function captureMissingThumbnails() {
+              const missingCameras = camIds.filter(camId => !thumbnails[camId]);
+
+              if (missingCameras.length === 0) {
+                console.log("✅ All cameras have thumbnails!");
+                return;
+              }
+
+              console.log(`📸 Capturing thumbnails for ${missingCameras.length} cameras...`);
+
+              for (const camId of missingCameras) {
+                await captureSingleThumbnail(camId);
+              }
+
+              console.log(`✅ Thumbnail capture complete!`);
+              updateCounter();
+              renderSidebar();
+            }
+
+            async function captureSingleThumbnail(camId, maxRetries = 3) {
+              for (let attempt = 1; attempt <= maxRetries; attempt++) {
+                try {
+                  const wsUrl = `ws://${location.host}/ws/video/${camId}`;
+                  const ws = new WebSocket(wsUrl);
+
+                  const thumbnailPromise = new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => {
+                      ws.close();
+                      reject(new Error(`Timeout capturing ${camId}`));
+                    }, 5000);
+
+                    ws.onmessage = (e) => {
+                      clearTimeout(timeout);
+                      const src = "data:image/jpeg;base64," + e.data;
+                      thumbnails[camId] = src;
+                      runningCameras = Object.keys(thumbnails).length;
+                      ws.close();
+                      resolve(src);
+                    };
+
+                    ws.onerror = () => {
+                      clearTimeout(timeout);
+                      ws.close();
+                      reject(new Error(`Connection error for ${camId}`));
+                    };
+                  });
+
+                  const thumbnail = await thumbnailPromise;
+                  console.log(`✓ Captured thumbnail for camera ${camId} (attempt ${attempt})`);
+
+                  const sidebarItem = sidebar.querySelector(`[data-cam-id="${camId}"]`);
+                  if (sidebarItem) {
+                    const thumbImg = sidebarItem.querySelector(".camera-thumbnail");
+                    if (thumbImg) {
+                      thumbImg.src = thumbnail;
+                    }
+                    const desc = sidebarItem.querySelector(".camera-desc");
+                    if (desc) {
+                      desc.textContent = "Live";
+                      desc.style.color = "var(--color-accent-green)";
+                    }
+                  }
+
+                  updateCounter();
+                  return thumbnail;
+
+                } catch (error) {
+                  console.log(`✗ Failed to capture ${camId} (attempt ${attempt}/${maxRetries}): ${error.message}`);
+                  if (attempt === maxRetries) {
+                    console.log(`❌ Giving up on camera ${camId} after ${maxRetries} attempts`);
+                  } else {
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                  }
+                }
+              }
+
+              return null;
+            }
+
+            setInterval(() => {
+              document.getElementById("clock").textContent = new Date().toLocaleString();
+            }, 1000);
+
+            async function updateActiveCameras(active, fullscreen = null) {
+              console.log(`\n${'='.repeat(60)}`);
+              console.log(`📡 BACKEND UPDATE`);
+              console.log(`   Active: ${JSON.stringify(active)}`);
+              console.log(`   Fullscreen: ${fullscreen}`);
+              console.log(`${'='.repeat(60)}\n`);
+
+              const response = await fetch("/active-cameras", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ active, fullscreen })
+              });
+              return await response.json();
+            }
+
+            function renderSidebar() {
+              sidebar.innerHTML = "";
+
+              camIds.forEach(camId => {
+                const item = document.createElement("div");
+                item.className = "camera-item";
+
+                if (currentVisibleCams.includes(camId)) {
+                  item.classList.add("in-grid");
+                }
+
+                item.dataset.label = camLabels[camId].toLowerCase();
+                item.dataset.camId = camId;
+
+                const img = document.createElement("img");
+                img.className = "camera-thumbnail";
+
+                if (thumbnails[camId]) {
+                  img.src = thumbnails[camId];
+                } else {
+                  img.alt = "Loading...";
+                  img.style.backgroundColor = "#1a1a1a";
+                  img.style.border = "1px dashed #555";
+                }
+
+                const info = document.createElement("div");
+                const statusText = thumbnails[camId] ? "Live" : "Loading...";
+                const statusColor = thumbnails[camId] ? "var(--color-accent-green)" : "var(--color-accent-orange)";
+
+                info.innerHTML = `
+                  <div class="camera-name">${camLabels[camId]}</div>
+                  <div class="camera-desc" style="color: ${statusColor}">${statusText}</div>
+                `;
+
+                item.append(img, info);
+                item.onclick = () => renderFullscreen(camId);
+                sidebar.appendChild(item);
+              });
+
+              console.log(`📋 Rendered ${camIds.length} cameras in sidebar (${Object.keys(thumbnails).length} with thumbnails)`);
+            }
+
+            searchBox.addEventListener("input", () => {
+              const q = searchBox.value.toLowerCase();
+              sidebar.querySelectorAll(".camera-item").forEach(item => {
+                item.style.display = item.dataset.label.includes(q) ? "" : "none";
+              });
+            });
+
+            function connectCamera(camId, label, target = "video") {
+              console.log(`🎥 Connecting camera ${camId} to grid...`);
+
+              const cell = document.createElement("div");
+              cell.className = "video-cell";
+              cell.dataset.camId = camId;
+
+              const img = document.createElement("img");
+              img.className = "video-feed";
+              img.alt = `Camera ${camId}`;
+              img.style.backgroundColor = "#000";
+
+              const overlay = document.createElement("div");
+              overlay.className = "cell-overlay top-overlay";
+              overlay.innerHTML = `<span>${label}</span><span id="t-${camId}"></span>`;
+
+              cell.append(img, overlay);
+              cell.ondblclick = () => renderFullscreen(camId);
+              grid.appendChild(cell);
+
+              const wsUrl = `ws://${location.host}/ws/${target}/${camId}`;
+              console.log(`   WebSocket URL: ${wsUrl}`);
+
+              const ws = new WebSocket(wsUrl);
+              sockets[camId] = ws;
+
+              ws.onopen = () => {
+                console.log(`   ✓ WebSocket opened for camera ${camId}`);
+              };
+
+              ws.onmessage = (event) => {
+                try {
+                  const src = "data:image/jpeg;base64," + event.data;
+                  img.src = src;
+
+                  const timeEl = document.getElementById(`t-${camId}`);
+                  if (timeEl) {
+                    timeEl.textContent = new Date().toLocaleTimeString();
+                  }
+
+                  if (!thumbnails[camId]) {
+                    thumbnails[camId] = src;
+                    runningCameras = Object.keys(thumbnails).length;
+                    console.log(`   📸 Stored thumbnail for ${camId}`);
+                    updateCounter();
+
+                    const sidebarItem = sidebar.querySelector(`[data-cam-id="${camId}"]`);
+                    if (sidebarItem) {
+                      const thumbImg = sidebarItem.querySelector(".camera-thumbnail");
+                      if (thumbImg) {
+                        thumbImg.src = src;
+                      }
+                      const desc = sidebarItem.querySelector(".camera-desc");
+                      if (desc) {
+                        desc.textContent = "Live";
+                        desc.style.color = "var(--color-accent-green)";
+                      }
+                    }
+                  }
+                } catch (error) {
+                  console.error(`Error processing frame for camera ${camId}:`, error);
+                }
+              };
+
+              ws.onerror = (error) => {
+                console.error(`❌ WebSocket error for camera ${camId}:`, error);
+                img.style.opacity = "0.5";
+              };
+
+              ws.onclose = () => {
+                console.log(`⚠️ WebSocket closed for camera ${camId}`);
+              };
+            }
+
+            function closeAllSockets() {
+              console.log(`   Closing ${Object.keys(sockets).length} WebSocket connections...`);
+              const socketIds = Object.keys(sockets);
+
+              socketIds.forEach(id => {
+                try {
+                  if (sockets[id] && sockets[id].readyState === WebSocket.OPEN) {
+                    sockets[id].close();
+                  }
+                } catch (e) {
+                  console.log(`   Error closing socket for camera ${id}: ${e.message}`);
+                }
+              });
+
+              sockets = {};
+              console.log(`   All sockets closed`);
+            }
+
+            function renderGrid(size) {
+              if (isRenderingGrid) {
+                console.log("⚠️ Grid render in progress, please wait...");
+                return;
+              }
+
+              if (isFullscreen) {
+                console.log("⚠️ Cannot change grid while in fullscreen mode");
+                return;
+              }
+
+              isRenderingGrid = true;
+              lastGridSize = size;
+
+              console.log(`\n${'='.repeat(60)}`);
+              console.log(`📺 RENDERING GRID ${size}x${size}`);
+              console.log(`${'='.repeat(60)}`);
+
+              document.getElementById("fullscreen-container").style.display = "none";
+              grid.style.display = "grid";
+              grid.innerHTML = "";
+              grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+              grid.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+
+              closeAllSockets();
+
+              const maxCameras = size * size;
+              currentVisibleCams = camIds.slice(0, maxCameras);
+
+              console.log(`   Creating ${currentVisibleCams.length} camera cells...`);
+
+              currentVisibleCams.forEach(id => {
+                connectCamera(id, camLabels[id], "video");
+              });
+
+              renderSidebar();
+              updateCounter();
+
+              console.log(`   Notifying backend of active cameras...`);
+              updateActiveCameras(currentVisibleCams);
+
+              console.log(`✅ Grid rendered successfully`);
+              console.log(`${'='.repeat(60)}\n`);
+
+              isRenderingGrid = false;
+            }
+
+            function renderFullscreen(camId) {
+              if (isFullscreen) {
+                console.log("⚠️ Already in fullscreen mode");
+                return;
+              }
+
+              if (isRenderingGrid) {
+                console.log("⚠️ Wait for grid render to complete");
+                return;
+              }
+
+              isFullscreen = true;
+              fullscreenCamId = camId;
+
+              console.log(`\n${'='.repeat(60)}`);
+              console.log(`📺 OPENING FULLSCREEN - Camera ${camId}`);
+              console.log(`${'='.repeat(60)}`);
+
+              grid.style.display = "none";
+              const fsContainer = document.getElementById("fullscreen-container");
+              fsContainer.style.display = "block";
+
+              closeAllSockets();
+
+              const img = document.getElementById("fullscreen-video");
+              const label = document.getElementById("fullscreen-label");
+              label.textContent = camLabels[camId];
+
+              console.log(`   Opening mainstream WebSocket for camera ${camId}...`);
+              const ws = new WebSocket(`ws://${location.host}/ws/mainstream/${camId}`);
+              sockets[camId] = ws;
+
+              ws.onopen = () => {
+                console.log(`   ✓ Mainstream WebSocket connected`);
+              };
+
+              ws.onmessage = e => {
+                img.src = "data:image/jpeg;base64," + e.data;
+              };
+
+              ws.onerror = (error) => {
+                console.log(`   ✗ WebSocket error: ${error}`);
+              };
+
+              ws.onclose = () => {
+                console.log(`   ✗ WebSocket closed`);
+              };
+
+              const fsCell = document.getElementById("fullscreen-cell");
+              fsCell.ondblclick = exitFullscreen;
+
+              console.log(`   Notifying backend of fullscreen mode...`);
+              updateActiveCameras([camId], camId);
+
+              console.log(`✅ Fullscreen opened`);
+              console.log(`${'='.repeat(60)}\n`);
+
+              setTimeout(attachPTZButtonHandler, 100);
+            }
+
+            function exitFullscreen() {
+              if (!isFullscreen) return;
+
+              if (isRenderingGrid) {
+                console.log("⚠️ Grid render in progress, please wait...");
+                return;
+              }
+
+              console.log(`\n${'='.repeat(60)}`);
+              console.log(`📺 CLOSING FULLSCREEN`);
+              console.log(`   Was viewing camera: ${fullscreenCamId}`);
+              console.log(`   Restoring grid size: ${lastGridSize}x${lastGridSize}`);
+              console.log(`${'='.repeat(60)}`);
+
+              isFullscreen = false;
+              fullscreenCamId = null;
+
+              closeAllSockets();
+
+              document.getElementById("fullscreen-container").style.display = "none";
+              grid.style.display = "grid";
+
+              console.log(`   Re-rendering ${lastGridSize}x${lastGridSize} grid...`);
+              console.log(`${'='.repeat(60)}\n`);
+
+              renderGrid(lastGridSize);
+            }
+
+            document.addEventListener("keydown", (e) => {
+              if (e.key === "Escape") {
+                if (document.getElementById("ptz-fullscreen-layout").classList.contains("active")) {
+                  closePTZControl();
+                } else if (isFullscreen) {
+                  console.log(`⌨️ ESC key pressed - exiting fullscreen`);
+                  exitFullscreen();
+                }
+              }
+            });
+
+            document.getElementById("grid-select").addEventListener("change", e => {
+              if (!isFullscreen) {
+                if (!isRenderingGrid) {
+                  renderGrid(parseInt(e.target.value));
+                } else {
+                  console.log(`⚠️ Grid render in progress, please wait...`);
+                  document.getElementById("grid-select").value = lastGridSize;
+                }
+              } else {
+                console.log(`⚠️ Cannot change grid while in fullscreen`);
+                document.getElementById("grid-select").value = lastGridSize;
+              }
+            });
+
+            /* ===== PTZ CONTROL FUNCTIONALITY ===== */
+
+            function clamp(v, lo, hi) {
+              return Math.max(lo, Math.min(hi, v));
+            }
+
+            function showPTZLoading(text, subtext = "") {
+              const overlay = document.getElementById("ptz-loading-overlay");
+              const textEl = document.getElementById("ptz-loading-text");
+              const subtextEl = document.getElementById("ptz-loading-subtext");
+
+              textEl.textContent = text;
+              subtextEl.textContent = subtext;
+              overlay.classList.add("active");
+            }
+            function showPTZSuccess(title, message) {
+              const modal = document.getElementById("ptz-success-modal");
+              const content = document.getElementById("ptz-success-content");
+              content.innerHTML = `<strong>${title}</strong><br><br>${message}`;
+              modal.classList.add("active");
+            }
+
+            function closePTZSuccess() {
+              const modal = document.getElementById("ptz-success-modal");
+              modal.classList.remove("active");
+      }
+
+            function hidePTZLoading() {
+              const overlay = document.getElementById("ptz-loading-overlay");
+              overlay.classList.remove("active");
+            }
+
+            function showPTZError(title, message, details = "") {
+              const modal = document.getElementById("ptz-error-modal");
+              const content = document.getElementById("ptz-error-content");
+              const detailsEl = document.getElementById("ptz-error-details");
+
+              content.innerHTML = `<strong>${title}</strong><br><br>${message}`;
+
+              if (details) {
+                detailsEl.textContent = details;
+                detailsEl.style.display = "block";
+              } else {
+                detailsEl.style.display = "none";
+              }
+
+              modal.classList.add("active");
+            }
+
+            function closePTZError() {
+              const modal = document.getElementById("ptz-error-modal");
+              modal.classList.remove("active");
+            }
+
+            async function extractRTSPCredentials(camId) {
+              try {
+                const response = await fetch(`/camera/${camId}/rtsp`);
+                const data = await response.json();
+
+                if (!data.success || !data.rtsp_url) return null;
+
+                const rtspUrl = data.rtsp_url;
+                let username = null, password = null, ip = null, port = null;
+
+                try {
+                  const u = new URL(rtspUrl);
+                  username = u.username || null;
+                  password = u.password || null;
+                  ip = u.hostname || null;
+                  port = u.port || null;
+                } catch (e) {
+                  const regex = /rtsp:\/\/([^:]+):([^@]+)@([^:\/]+):?(\d+)?/;
+                  const match = rtspUrl.match(regex);
+                  if (match) {
+                    username = match[1];
+                    password = match[2];
+                    ip = match[3];
+                    port = match[4] || null;
+                  }
+                }
+
+                if (!username || !password || !ip) return null;
+
+                return {
+                  username,
+                  password,
+                  ip,
+                  port: port || "80",
+                  rtsp_url: rtspUrl
+                };
+              } catch (e) {
+                console.error('Failed to extract RTSP credentials:', e);
+                return null;
+              }
+            }
+
+            async function checkPTZSupport(credentials) {
+              try {
+                const response = await fetch('/ptz/check', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(credentials)
+                });
+                return await response.json();
+              } catch (error) {
+                return { supported: false, error: 'Connection failed: ' + error.message };
+              }
+            }
+
+            async function sendPTZCommand(action, value = null) {
+              try {
+                if (!currentPTZCamera || !currentPTZCamera.credentials) {
+                  return { success: false, error: "No PTZ camera selected" };
+                }
+
+                const payload = {
+                  action,
+                  speed: clamp(ptzSpeed, 0.1, 1.0),
+                  ...currentPTZCamera.credentials,
+                  ptz_url: currentPTZCamera.ptz_url,
+                  media_url: currentPTZCamera.media_url,
+                  imaging_url: currentPTZCamera.imaging_url,
+                  profile_token: currentPTZCamera.profile_token,
+                  video_source_token: currentPTZCamera.video_source_token
+                };
+
+                if (value !== null && value !== undefined) payload.value = value;
+
+                const response = await fetch('/ptz/control', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(payload)
+                });
+
+                return await response.json();
+              } catch (error) {
+                return { success: false, error: error.message };
+              }
+            }
+
+            async function openPTZControl() {
+              if (ptzCheckInProgress) {
+                console.log("PTZ check already in progress");
+                return;
+              }
+
+              if (fullscreenCamId === null || fullscreenCamId === undefined) {
+                showPTZError(
+                  "No Camera Selected",
+                  "Please select a camera in fullscreen mode before opening PTZ controls."
+                );
+                return;
+              }
+
+              ptzCheckInProgress = true;
+
+              showPTZLoading(
+                "Loading Camera Info...",
+                `Camera: ${camLabels[fullscreenCamId] || fullscreenCamId}`
+              );
+
+              try {
+                const credentials = await extractRTSPCredentials(fullscreenCamId);
+
+                if (!credentials) {
+                  hidePTZLoading();
+                  ptzCheckInProgress = false;
+                  showPTZError(
+                    "Invalid Camera Configuration",
+                    "Cannot extract camera credentials from RTSP URL."
+                  );
+                  return;
+                }
+
+                showPTZLoading(
+                  "Checking PTZ Support...",
+                  `${credentials.ip} (port: ${credentials.port})`
+                );
+
+                const ptzCheck = await checkPTZSupport(credentials);
+
+                // ALWAYS hide loader first, then show alert immediately
+                hidePTZLoading();
+                ptzCheckInProgress = false;
+
+                if (!ptzCheck.supported) {
+                  // ✅ FIXED: Show error immediately without delay
+                  showPTZError(
+                    "PTZ Not Supported",
+                    `Camera: ${camLabels[fullscreenCamId]}<br>IP: ${credentials.ip}`
+                  );
+                  return;
+                }
+
+                currentPTZCamera = {
+                  id: fullscreenCamId,
+                  name: camLabels[fullscreenCamId] || `Camera ${fullscreenCamId}`,
+                  credentials,
+                  ptz_url: ptzCheck.ptz_url,
+                  media_url: ptzCheck.media_url,
+                  imaging_url: ptzCheck.imaging_url,
+                  profile_token: ptzCheck.profile_token,
+                  video_source_token: ptzCheck.video_source_token
+                };
+
+                showPTZRemote();
+
+              } catch (error) {
+                hidePTZLoading();
+                ptzCheckInProgress = false;
+                showPTZError(
+                  "PTZ Check Failed",
+                  "An unexpected error occurred while checking PTZ support.",
+                  error.toString()
+                );
+              }
+            }
+
+            function updateSpeedDisplay() {
+              const speedValue = document.getElementById('speed-value');
+              if (speedValue) speedValue.textContent = Math.round(ptzSpeed * 100) + '%';
+            }
+
+            function showPTZRemote() {
+              const layout = document.getElementById('ptz-fullscreen-layout');
+              const panel = document.getElementById('ptz-remote-panel');
+              const videoLabel = document.getElementById('ptz-video-label');
+              const videoFeed = document.getElementById('ptz-video-feed');
+
+              // Set video feed
+              const currentVideo = document.getElementById('fullscreen-video');
+              if (currentVideo && currentVideo.src) {
+                videoFeed.src = currentVideo.src;
+              }
+
+              videoLabel.textContent = currentPTZCamera.name;
+
+              // Build PTZ controls
+              panel.innerHTML = `
+                <div class="ptz-header">
+                  <h3><i class="fas fa-gamepad"></i> PTZ CONTROLLER</h3>
+                  <div class="ptz-camera-name">${currentPTZCamera.name}</div>
+                  <div class="ptz-subline">
+                    <i class="fas fa-network-wired"></i> ${currentPTZCamera.credentials.ip}
+                  </div>
+                </div>
+
+                <div class="speed-section">
+                  <div class="speed-label">
+                    <span><i class="fas fa-tachometer-alt"></i> Movement Speed</span>
+                    <span class="speed-value" id="speed-value">${Math.round(ptzSpeed * 100)}%</span>
+                  </div>
+                  <input type="range" class="speed-slider" id="speed-slider" min="10" max="100" value="${ptzSpeed * 100}">
+                </div>
+
+                <div class="ptz-pad-wrap">
+                  <div class="ptz-pad">
+                    <button class="ptz-circle-btn diag" data-dir="up_left" title="Up-Left">
+                      <i class="fas fa-arrow-up" style="transform: rotate(-45deg);"></i>
+                    </button>
+                    <button class="ptz-circle-btn" data-dir="up" title="Up">
+                      <i class="fas fa-chevron-up"></i>
+                    </button>
+                    <button class="ptz-circle-btn diag" data-dir="up_right" title="Up-Right">
+                      <i class="fas fa-arrow-up" style="transform: rotate(45deg);"></i>
+                    </button>
+
+                    <button class="ptz-circle-btn" data-dir="left" title="Left">
+                      <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button class="ptz-circle-btn stop" data-dir="stop" title="Stop">
+                      <i class="fas fa-stop-circle"></i>
+                    </button>
+                    <button class="ptz-circle-btn" data-dir="right" title="Right">
+                      <i class="fas fa-chevron-right"></i>
+                    </button>
+
+                    <button class="ptz-circle-btn diag" data-dir="down_left" title="Down-Left">
+                      <i class="fas fa-arrow-down" style="transform: rotate(45deg);"></i>
+                    </button>
+                    <button class="ptz-circle-btn" data-dir="down" title="Down">
+                      <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <button class="ptz-circle-btn diag" data-dir="down_right" title="Down-Right">
+                      <i class="fas fa-arrow-down" style="transform: rotate(-45deg);"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="zoom-controls">
+                  <button class="zoom-btn zoom-in" data-dir="zoom_in">
+                    <i class="fas fa-search-plus"></i> ZOOM IN
+                  </button>
+                  <button class="zoom-btn zoom-out" data-dir="zoom_out">
+                    <i class="fas fa-search-minus"></i> ZOOM OUT
+                  </button>
+                </div>
+
+                <div class="advanced-controls">
+                  <div class="control-group">
+                    <div class="control-label"><i class="fas fa-bullseye"></i> FOCUS</div>
+                    <div class="control-btn-group">
+                      <button class="control-btn plus" data-dir="focus_far">
+                        <i class="fas fa-plus-circle"></i> FAR
+                      </button>
+                      <button class="control-btn minus" data-dir="focus_near">
+                        <i class="fas fa-minus-circle"></i> NEAR
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="control-group">
+                    <div class="control-label"><i class="fas fa-adjust"></i> IRIS</div>
+                    <div class="control-btn-group">
+                      <button class="control-btn plus" data-dir="iris_open">
+                        <i class="fas fa-plus-circle"></i> OPEN
+                      </button>
+                      <button class="control-btn minus" data-dir="iris_close">
+                        <i class="fas fa-minus-circle"></i> CLOSE
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="preset-section">
+                <div class="preset-label"><i class="fas fa-bookmark"></i> PRESET POSITIONS</div><br>
+                <div class="preset-input-wrap">
+                  <input type="text" id="preset-number" class="preset-input" placeholder="Enter or select preset" autocomplete="off">
+                  <div class="preset-dropdown" id="preset-dropdown"></div>
+                </div><br><br>
+                <div class="preset-controls">
+                  <button class="preset-btn set" id="preset-set">
+                    <i class="fas fa-save"></i> SET
+                  </button>
+                  <button class="preset-btn goto" id="preset-goto">
+                    <i class="fas fa-play"></i> GOTO
+                  </button>
+                  <button class="preset-btn delete-one" id="preset-delete-one">
+                    <i class="fas fa-trash"></i> DELETE
+                  </button>
+                  <button class="preset-btn delete-all" id="preset-delete-all">
+                    <i class="fas fa-trash-alt"></i> ALL
+                  </button>
+                </div>
+              </div>
+              `;
+
+              // Wire speed slider
+              const slider = document.getElementById('speed-slider');
+              slider.addEventListener('input', () => {
+                ptzSpeed = clamp(slider.value / 100, 0.1, 1.0);
+                updateSpeedDisplay();
+              });
+
+              // Wire PTZ buttons
+              const holdButtons = panel.querySelectorAll('[data-dir]');
+              holdButtons.forEach(btn => {
+                btn.addEventListener('mousedown', (e) => {
+                  e.preventDefault();
+                  startPTZ(btn.dataset.dir);
+                });
+                btn.addEventListener('mouseup', (e) => {
+                  e.preventDefault();
+                  stopPTZ();
+                });
+                btn.addEventListener('mouseleave', () => stopPTZ());
+
+                btn.addEventListener('touchstart', (e) => {
+                  e.preventDefault();
+                  startPTZ(btn.dataset.dir);
+                });
+                btn.addEventListener('touchend', (e) => {
+                  e.preventDefault();
+                  stopPTZ();
+                });
+                btn.addEventListener('touchcancel', (e) => {
+                  e.preventDefault();
+                  stopPTZ();
+                });
+              });
+
+              // Wire preset buttons
+              document.getElementById('preset-set').addEventListener('click', setPreset);
+              document.getElementById('preset-goto').addEventListener('click', gotoPreset);
+              document.getElementById('preset-delete-one').addEventListener('click', deletePreset);
+              document.getElementById('preset-delete-all').addEventListener('click', deleteAllPresets);
+
+              // Load presets into dropdown
+              loadPresetDropdown();
+
+              // Wire input to show/filter dropdown
+              const presetInput = document.getElementById('preset-number');
+              presetInput.addEventListener('focus', () => showPresetDropdown());
+              presetInput.addEventListener('input', () => filterPresetDropdown());
+              document.addEventListener('click', (e) => {
+                if (!e.target.closest('.preset-input-wrap')) hidePresetDropdown();
+              });
+
+              // ✅ HIDE PTZ BUTTON when remote opens
+              hidePTZButton();
+
+              // Show layout
+              layout.classList.add('active');
+
+              // Copy video feed from fullscreen
+              const updateVideoFeed = () => {
+                const currentVideo = document.getElementById('fullscreen-video');
+                if (currentVideo && currentVideo.src && layout.classList.contains('active')) {
+                  videoFeed.src = currentVideo.src;
+                  requestAnimationFrame(updateVideoFeed);
+                }
+              };
+              updateVideoFeed();
+
+              // Keyboard support
+              window.addEventListener('keydown', ptzKeyHandler);
+            }
+
+            function hidePTZButton() {
+              const btn = document.getElementById('ptz-control-btn');
+              if (btn) {
+                btn.classList.add('ptz-hidden');
+                console.log('✅ PTZ button hidden');
+              } else {
+                console.warn('⚠️ PTZ button not found');
+              }
+            }
+
+            function showPTZButton() {
+              const btn = document.getElementById('ptz-control-btn');
+              if (btn) {
+                btn.classList.remove('ptz-hidden');
+                console.log('✅ PTZ button shown');
+              }
+            }
+
+            function ptzKeyHandler(e) {
+              const layout = document.getElementById('ptz-fullscreen-layout');
+              if (!layout.classList.contains('active')) return;
+
+              const map = {
+                "ArrowUp": "up",
+                "ArrowDown": "down",
+                "ArrowLeft": "left",
+                "ArrowRight": "right",
+                "+": "zoom_in",
+                "=": "zoom_in",
+                "-": "zoom_out",
+                " ": "stop"
+              };
+
+              if (map[e.key]) {
+                e.preventDefault();
+                if (e.key === " ") {
+                  stopPTZ(true);
+                } else {
+                  startPTZ(map[e.key]);
+                  setTimeout(() => stopPTZ(), 220);
+                }
+              }
+            }
+
+            function startPTZ(direction) {
+              if (!currentPTZCamera) return;
+
+              if (direction === "stop") {
+                stopPTZ(true);
+                return;
+              }
+
+              ptzLastDirection = direction;
+
+              if (!ptzMoving) {
+                ptzMoving = true;
+                sendPTZCommand(direction);
+
+                clearInterval(ptzRepeatTimer);
+                ptzRepeatTimer = setInterval(() => {
+                  if (ptzMoving && ptzLastDirection) {
+                    sendPTZCommand(ptzLastDirection);
+                  }
+                }, 300);
+              }
+            }
+
+            function stopPTZ(force = false) {
+              if (!ptzMoving && !force) return;
+
+              ptzMoving = false;
+              ptzLastDirection = null;
+              ptzPresets = [];
+
+              if (ptzRepeatTimer) {
+                clearInterval(ptzRepeatTimer);
+                ptzRepeatTimer = null;
+              }
+
+              sendPTZCommand('stop');
+            }
+
+            async function loadPresetDropdown() {
+              if (!currentPTZCamera) return;
+              try {
+                const resp = await fetch('/ptz/presets', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    ptz_url: currentPTZCamera.ptz_url,
+                    profile_token: currentPTZCamera.profile_token,
+                    username: currentPTZCamera.credentials.username,
+                    password: currentPTZCamera.credentials.password
+                  })
+                });
+                const data = await resp.json();
+                if (data.success) {
+                  ptzPresets = data.presets || [];
+                  renderPresetDropdown(ptzPresets);
+                }
+              } catch (e) {
+                console.warn('Could not load presets:', e);
+              }
+            }
+
+            function renderPresetDropdown(presets) {
+              const dd = document.getElementById('preset-dropdown');
+              if (!dd) return;
+              dd.innerHTML = '';
+              if (!presets || presets.length === 0) {
+                dd.innerHTML = '<div class="preset-dd-empty"><i class="fas fa-bookmark" style="opacity:0.4;margin-right:6px;"></i>No presets saved yet</div>';
+                return;
+              }
+              presets.forEach((p) => {
+                const label = p.name || p.token;
+                const item = document.createElement('div');
+                item.className = 'preset-dd-item';
+                item.innerHTML = `<span class="dd-name">${label}</span>`;
+                item.addEventListener('mousedown', (e) => {
+                  e.preventDefault();
+                  document.getElementById('preset-number').value = label;
+                  hidePresetDropdown();
+                });
+                dd.appendChild(item);
+              });
+            }
+
+            function filterPresetDropdown() {
+              const val = (document.getElementById('preset-number').value || '').toLowerCase();
+              const items = document.querySelectorAll('.preset-dd-item');
+              let visibleCount = 0;
+              items.forEach(item => {
+                const visible = item.textContent.toLowerCase().includes(val);
+                item.style.display = visible ? '' : 'none';
+                if (visible) visibleCount++;
+              });
+              if (visibleCount > 0) {
+                showPresetDropdown();
+              } else {
+                hidePresetDropdown();
+              }
+            }
+
+            function showPresetDropdown() {
+              const dd = document.getElementById('preset-dropdown');
+              const input = document.getElementById('preset-number');
+              if (!dd || !input) return;
+              if (ptzPresets.length === 0) return;
+
+              // Position the dropdown using fixed coords from input's bounding rect
+              const rect = input.getBoundingClientRect();
+              dd.style.left   = rect.left + 'px';
+              dd.style.top    = (rect.bottom + 3) + 'px';
+              dd.style.width  = rect.width + 'px';
+
+              dd.classList.add('open');
+            }
+
+            function hidePresetDropdown() {
+              const dd = document.getElementById('preset-dropdown');
+              if (dd) dd.classList.remove('open');
+            }
+
+            async function setPreset() {
+              const presetInput = document.getElementById('preset-number').value || "";
+              const presetValue = presetInput.trim();
+              if (!presetValue) {
+                showPTZError("Invalid Input", "Please enter a preset name or number.");
+                return;
+              }
+              const result = await sendPTZCommand('set_preset', presetValue);
+              if (result.success) {
+                showPTZSuccess("✅ Preset Saved", `Preset "${presetValue}" has been saved successfully!`);
+                await loadPresetDropdown(); // refresh dropdown
+              } else {
+                showPTZError("Failed to Save Preset", `Could not save preset "${presetValue}".`, result.error || "");
+              }
+            }
+
+            async function gotoPreset() {
+              const presetInput = document.getElementById('preset-number').value || "";
+              const presetValue = presetInput.trim();
+              if (!presetValue) {
+                showPTZError("Invalid Input", "Please enter a preset name or number.");
+                return;
+              }
+              const result = await sendPTZCommand('goto_preset', presetValue);
+              if (result.success) {
+                showPTZSuccess("✅ Preset Loaded", `Camera moved to preset "${presetValue}" successfully!`);
+              } else {
+                showPTZError("Failed to Go to Preset", `Could not move to preset "${presetValue}".`, result.error || "");
+              }
+            }
+
+            async function deletePreset() {
+              const presetInput = document.getElementById('preset-number').value || "";
+              const presetValue = presetInput.trim();
+              if (!presetValue) {
+                showPTZError("Invalid Input", "Please enter a preset name or number to delete.");
+                return;
+              }
+              if (!confirm(`Are you sure you want to delete preset "${presetValue}"?`)) return;
+              const result = await sendPTZCommand('clear_preset', presetValue);
+              if (result.success) {
+                showPTZSuccess("✅ Preset Deleted", `Preset "${presetValue}" has been deleted successfully!`);
+                document.getElementById('preset-number').value = '';
+                await loadPresetDropdown(); // refresh dropdown
+              } else {
+                showPTZError("Failed to Delete Preset", `Could not delete preset "${presetValue}".`, result.error || "");
+              }
+            }
+
+            async function deleteAllPresets() {
+              if (!confirm(`Are you sure you want to DELETE ALL presets? This cannot be undone.`)) return;
+              const result = await sendPTZCommand('delete_all_presets');
+              if (result.success) {
+                showPTZSuccess("✅ All Presets Deleted", `${result.deleted_count || 'All'} preset(s) have been deleted.`);
+                document.getElementById('preset-number').value = '';
+                ptzPresets = [];
+                renderPresetDropdown([]);
+              } else {
+                showPTZError("Failed to Delete All Presets", "Could not delete all presets.", result.error || "");
+              }
+            }
+            
+
+            function closePTZControl() {
+            stopPTZ(true);
+            const layout = document.getElementById('ptz-fullscreen-layout');
+            layout.classList.remove('active');
+
+            // ✅ FIXED: Show PTZ button using smart function
+            showPTZButton();
+
+            currentPTZCamera = null;
+            window.removeEventListener('keydown', ptzKeyHandler);
+          }
+
+            function attachPTZButtonHandler() {
+              const ptzBtn = document.getElementById('ptz-control-btn');
+              if (ptzBtn) {
+                ptzBtn.replaceWith(ptzBtn.cloneNode(true));
+                const newPtzBtn = document.getElementById('ptz-control-btn');
+
+                newPtzBtn.addEventListener('click', function(e) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  openPTZControl();
+                });
+              }
+            }
+
+            async function init() {
+              connectProgressWebSocket();
+              await loadThumbnails();
+              await loadEvents();
+              renderGrid(4);
+            }
+
+      init();
+    </script>
+  </body>
+</html>
